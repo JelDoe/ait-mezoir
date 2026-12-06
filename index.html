@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5f4f">
+<title>آيت مزوير</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #1f5f4f;
+    --green-dark: #164538;
+    --gold: #f4c95d;
+    --cream: #fffaf0;
+    --card: rgba(255, 250, 240, 0.94);
+    --ink: #111;
+    --muted: #4a4a4a;
+    --red: #b3261e;
+    --red-bg: #fde7e4;
+    --ok: #1b6e3a;
+    --ok-bg: #e3f4e8;
+    --fs: 22px;
+  }
+  html[data-size="xl"] { --fs: 26px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    font-family: "Cairo", system-ui, sans-serif;
+    font-size: var(--fs);
+    font-weight: 800;
+    color: var(--ink);
+    background: var(--green);
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  body.has-bg::before {
+    content: ""; position: fixed; inset: 0; z-index: -1;
+    background: rgba(0, 0, 0, var(--shade, 0.25));
+  }
+  header {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--green-dark); color: #fff;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
+    font-size: 1.25em; font-weight: 900; text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,.3);
+  }
+  main { padding: 14px 14px 130px; max-width: 640px; margin: 0 auto; }
+  section { display: none; }
+  #q-result, #f-result { scroll-margin-top: 80px; }
+  section.active { display: block; }
+
+  .card {
+    background: var(--card); border-radius: 20px; padding: 16px;
+    margin-bottom: 14px; box-shadow: 0 3px 12px rgba(0,0,0,.25);
+  }
+  h2 { margin: 0 0 10px; font-size: 1.15em; font-weight: 900; color: var(--green-dark); }
+  label { display: block; margin: 12px 0 6px; font-weight: 900; }
+  .hint { font-size: .78em; color: var(--muted); font-weight: 700; margin: 4px 0; }
+
+  input, select {
+    width: 100%; font: inherit; font-weight: 800; font-size: 1em;
+    padding: 12px 14px; border: 3px solid #999; border-radius: 14px;
+    background: #fff; color: var(--ink); min-height: 60px;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--green); }
+  input.big { font-size: 1.5em; text-align: center; direction: ltr; }
+  .preview { text-align: center; font-size: 1.05em; color: var(--green-dark); min-height: 1.5em; margin-top: 6px; }
+
+  button {
+    font: inherit; font-weight: 900; border: none; border-radius: 16px;
+    padding: 14px 18px; min-height: 64px; cursor: pointer;
+  }
+  .btn-main { width: 100%; background: var(--green); color: #fff; font-size: 1.15em; margin-top: 14px; }
+  .btn-main:active { background: var(--green-dark); }
+  .btn-soft { background: #e9e2cf; color: var(--ink); }
+  .btn-red { background: var(--red-bg); color: var(--red); }
+  .row-btns { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .row-btns button { flex: 1 1 140px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip { min-height: 52px; padding: 8px 16px; background: #e9e2cf; border-radius: 30px; font-size: .9em; }
+  .chip.on { background: var(--gold); }
+
+  /* results */
+  .total-line { text-align: center; font-size: 1.1em; margin-bottom: 6px; }
+  .money { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+  .branch {
+    border: 3px solid var(--green); border-radius: 18px; margin-top: 14px; overflow: hidden; background: #fff;
+  }
+  .branch-head {
+    background: var(--green); color: #fff; padding: 10px 14px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .branch-head .bname { font-size: 1.1em; font-weight: 900; }
+  .branch-head .btotal { font-size: 1.15em; font-weight: 900; color: var(--gold); }
+  .person {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 12px 14px; border-top: 2px solid #eee; flex-wrap: wrap;
+  }
+  .person:first-of-type { border-top: none; }
+  .person .pname { font-size: 1.1em; }
+  .person .pshare { font-size: .75em; color: var(--muted); display: block; }
+  .person .pamt { font-size: 1.25em; font-weight: 900; color: var(--green-dark); }
+  .msg { border-radius: 14px; padding: 12px 14px; margin: 10px 0; font-size: .95em; }
+  .msg.err { background: var(--red-bg); color: var(--red); }
+  .msg.warn { background: #fff3cd; color: #6b4e00; }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); }
+
+  /* heirs editor */
+  .heir { border: 3px solid #ddd; border-radius: 18px; padding: 10px 12px 12px; margin-top: 12px; background: #fff; }
+  .heir-top { display: flex; justify-content: space-between; align-items: center; }
+  .heir-num { color: var(--green); font-weight: 900; }
+  .heir label { margin-top: 8px; font-size: .9em; }
+  .heir .del { min-height: 48px; padding: 6px 14px; font-size: .85em; }
+
+  /* history */
+  .hist-item { border: 3px solid #ddd; border-radius: 18px; background: #fff; margin-top: 12px; overflow: hidden; }
+  .hist-head { width: 100%; text-align: right; background: #fff; border-radius: 0; display: block; padding: 12px 14px; }
+  .hist-head .hmonth { font-size: 1.1em; color: var(--green-dark); }
+  .hist-head .hsrc { display: block; font-size: .85em; color: var(--muted); }
+  .hist-head .hamt { display: block; font-size: 1.15em; }
+  .hist-body { padding: 0 12px 12px; display: none; }
+  .hist-item.open .hist-body { display: block; }
+
+  /* bottom nav */
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+    display: flex; background: var(--green-dark);
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -2px 10px rgba(0,0,0,.35);
+  }
+  nav button {
+    flex: 1; background: none; color: #d9e8e2; border-radius: 0;
+    padding: 8px 2px 10px; min-height: 84px; font-size: .72em; line-height: 1.2;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  nav button .ic { font-size: 1.7em; line-height: 1; }
+  nav button.active { background: var(--gold); color: var(--ink); }
+
+  .bg-preview { width: 100%; height: 160px; border-radius: 14px; background: #ccc center/cover; margin-top: 8px; border: 3px solid #999; }
+  input[type=range] { padding: 0; min-height: 44px; border: none; background: transparent; }
+  .empty { text-align: center; color: var(--muted); padding: 18px 6px; }
+  .toast {
+    position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%);
+    background: #111; color: #fff; padding: 14px 22px; border-radius: 30px;
+    font-size: .95em; z-index: 20; display: none; max-width: 90vw; text-align: center;
+  }
+</style>
+</head>
+<body>
+<header>آيت مزوير</header>
+
+<main>
+  <!-- QUICK -->
+  <section id="tab-quick" class="active">
+    <div class="card">
+      <h2>⚡ حساب سريع</h2>
+      <label for="q-amount">شحال المبلغ؟ (بالدرهم)</label>
+      <input id="q-amount" class="big" inputmode="decimal" autocomplete="off" placeholder="0">
+      <div class="preview" id="q-preview"></div>
+      <button class="btn-main" id="q-go">حسبي</button>
+    </div>
+    <div id="q-result"></div>
+  </section>
+
+  <!-- FULL -->
+  <section id="tab-full">
+    <div class="card">
+      <h2>📅 حساب كامل</h2>
+      <label for="f-month">شمن شهر؟</label>
+      <select id="f-month"></select>
+      <label for="f-year">العام</label>
+      <input id="f-year" inputmode="numeric" autocomplete="off">
+      <label for="f-source">منين جات الفلوس؟</label>
+      <input id="f-source" autocomplete="off" placeholder="مثلا: الكرا">
+      <div class="chips" id="f-chips"></div>
+      <label for="f-amount">شحال المبلغ؟ (بالدرهم)</label>
+      <input id="f-amount" class="big" inputmode="decimal" autocomplete="off" placeholder="0">
+      <div class="preview" id="f-preview"></div>
+      <button class="btn-main" id="f-go">حسبي و سجلي</button>
+    </div>
+    <div id="f-result"></div>
+  </section>
+
+  <!-- HEIRS -->
+  <section id="tab-heirs">
+    <div class="card">
+      <h2>👨‍👩‍👧 الورثة</h2>
+      <p class="hint">كتبي السمية، العائلة (الفرع) اللي منها، و النصيب ديالها.</p>
+      <p class="hint">النصيب يقدر يكون: كسر بحال <b>1/8</b>، ولا نسبة بحال <b>12.5%</b>، ولا عدد السهام بحال <b>3</b>.</p>
+      <div id="heir-status"></div>
+      <div id="heir-list"></div>
+      <datalist id="branch-list"></datalist>
+      <button class="btn-main" id="heir-add">＋ زيدي وريث</button>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="tab-history">
+    <div class="card">
+      <h2>📜 السجل</h2>
+      <p class="hint">الحسابات الكاملة اللي تسجلات. ضغطي على وحدة باش تشوفي التفاصيل.</p>
+      <div id="hist-list"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings">
+    <div class="card">
+      <h2>🖼️ تصويرة الخلفية</h2>
+      <div class="bg-preview" id="bg-preview"></div>
+      <input type="file" id="bg-file" accept="image/*" hidden>
+      <div class="row-btns">
+        <button class="btn-soft" id="bg-pick">ختاري تصويرة</button>
+        <button class="btn-red" id="bg-remove">حيدي التصويرة</button>
+      </div>
+      <label for="bg-shade">ضلمة التصويرة (باش الكتابة تبان مزيان)</label>
+      <input type="range" id="bg-shade" min="0" max="70" step="5">
+    </div>
+    <div class="card">
+      <h2>🔠 قد الكتابة</h2>
+      <div class="row-btns">
+        <button class="btn-soft" id="size-l">كبيرة</button>
+        <button class="btn-soft" id="size-xl">كبيرة بزاف</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>💾 نسخة احتياطية</h2>
+      <p class="hint">حفظي الورثة و السجل فملف، باش ما يضيعوش إلا تبدل التيليفون.</p>
+      <input type="file" id="backup-file" accept="application/json,.json" hidden>
+      <div class="row-btns">
+        <button class="btn-soft" id="backup-save">حفظي نسخة</button>
+        <button class="btn-soft" id="backup-load">رجعي نسخة</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-tab="quick" class="active"><span class="ic">⚡</span>سريع</button>
+  <button data-tab="full"><span class="ic">📅</span>كامل</button>
+  <button data-tab="heirs"><span class="ic">👨‍👩‍👧</span>الورثة</button>
+  <button data-tab="history"><span class="ic">📜</span>السجل</button>
+  <button data-tab="settings"><span class="ic">⚙️</span>الخلفية</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+/* ---------- storage ---------- */
+const KEYS = { heirs: 'qisma.heirs', history: 'qisma.history', bg: 'qisma.bg', shade: 'qisma.shade', size: 'qisma.size' };
+function load(key, fallback) {
+  try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch { return fallback; }
+}
+function save(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+  catch { toast('ما قدرتش نحفظ — الذاكرة عامرة'); return false; }
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+let heirs = load(KEYS.heirs, []);
+let history = load(KEYS.history, []);
+
+const MONTHS = ['يناير','فبراير','مارس','أبريل','ماي','يونيو','يوليوز','غشت','شتنبر','أكتوبر','نونبر','دجنبر'];
+const SOURCES = ['الكرا','بيع الأرض','بيع الدار','الفلاحة','البنك','أخرى'];
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+// Turn Arabic digits / separators into plain ones.
+function normDigits(s) {
+  return String(s || '')
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[٫,]/g, '.').replace(/٪/g, '%').replace(/÷/g, '/')
+    .replace(/\s+/g, '').trim();
+}
+function parseAmount(s) {
+  // allow thousand separators typed as spaces; commas treated as decimal only if single and followed by 1-2 digits
+  let t = String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s ]/g, '');
+  if (/^\d{1,3}([.,]\d{3})+$/.test(t)) t = t.replace(/[.,]/g, '');          // 120.000 or 120,000
+  t = t.replace(/٫/g, '.').replace(/,/g, '.');
+  if (!/^\d+(\.\d+)?$/.test(t)) return NaN;
+  return parseFloat(t);
+}
+function fmt(n) {
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function money(n) { return `<span class="money">${fmt(n)}</span> درهم`; }
+function pct(x) { return (Math.round(x * 10000) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + '%'; }
+
+// share → { kind: 'frac' | 'parts', value } or null
+function parseShare(raw) {
+  const s = normDigits(raw);
+  let m;
+  if ((m = s.match(/^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/))) {
+    const b = parseFloat(m[2]); if (!b) return null;
+    return { kind: 'frac', value: parseFloat(m[1]) / b };
+  }
+  if ((m = s.match(/^(\d+(?:\.\d+)?)%$/))) return { kind: 'frac', value: parseFloat(m[1]) / 100 };
+  if ((m = s.match(/^\d+(?:\.\d+)?$/))) return { kind: 'parts', value: parseFloat(s) };
+  return null;
+}
+
+/* ---------- the calculation ---------- */
+function computeShares(list) {
+  const people = list.filter(h => (h.name || '').trim() || (h.share || '').trim());
+  if (!people.length) return { error: 'ما كاين حتى وريث. سيري لـ «الورثة» و زيدي الناس.' };
+  const parsed = [];
+  for (const h of people) {
+    if (!(h.name || '').trim()) return { error: 'كاين وريث بلا سمية. كمليها فـ «الورثة».' };
+    const p = parseShare(h.share);
+    if (!p) return { error: `النصيب ديال «${h.name}» ماشي مفهوم. كتبي بحال 1/8 ولا 12.5% ولا 3.` };
+    parsed.push({ h, p });
+  }
+  const kinds = new Set(parsed.map(x => x.p.kind));
+  if (kinds.size > 1) return { error: 'ما تخلطيش: ولا كلشي بالكسور/النسبة (1/8، 12.5%)، ولا كلشي بالسهام (3، 5...).' };
+  const mode = parsed[0].p.kind;
+  const sum = parsed.reduce((a, x) => a + x.p.value, 0);
+  if (sum <= 0) return { error: 'المجموع ديال الأنصبة هو صفر.' };
+  let fractions, warn = null, remainder = 0;
+  if (mode === 'parts') {
+    fractions = parsed.map(x => x.p.value / sum);
+  } else {
+    if (sum > 1.0001) return { error: `المجموع ديال الأنصبة هو ${pct(sum)} — كيفوت 100%. صححي الأنصبة فـ «الورثة».` };
+    fractions = parsed.map(x => x.p.value);
+    if (sum < 0.9999) { remainder = 1 - sum; warn = `المجموع ديال الأنصبة هو ${pct(sum)} ماشي 100%. الباقي (${pct(remainder)}) ما مقسومش.`; }
+  }
+  return { mode, sum, warn, remainder, items: parsed.map((x, i) => ({ name: x.h.name.trim(), branch: (x.h.branch || '').trim() || 'بلا عائلة', share: x.h.share, frac: fractions[i] })) };
+}
+
+function calculate(amount) {
+  const s = computeShares(heirs);
+  if (s.error) return s;
+  const rows = s.items.map(it => ({ ...it, amount: Math.round(amount * it.frac * 100) / 100 }));
+  const branches = [];
+  for (const r of rows) {
+    let b = branches.find(x => x.name === r.branch);
+    if (!b) { b = { name: r.branch, total: 0, frac: 0, people: [] }; branches.push(b); }
+    b.people.push(r); b.total += r.amount; b.frac += r.frac;
+  }
+  branches.forEach(b => b.total = Math.round(b.total * 100) / 100);
+  return { amount, warn: s.warn, remainderAmount: Math.round(amount * s.remainder * 100) / 100, branches };
+}
+
+function renderResult(res, extra) {
+  if (res.error) return `<div class="card"><div class="msg err">${esc(res.error)}</div></div>`;
+  let h = `<div class="card">`;
+  if (extra) h += `<div class="total-line">${esc(extra)}</div>`;
+  h += `<div class="total-line">المبلغ كامل: ${money(res.amount)}</div>`;
+  if (res.warn) h += `<div class="msg warn">${esc(res.warn)}<br>الباقي: ${money(res.remainderAmount)}</div>`;
+  for (const b of res.branches) {
+    h += `<div class="branch"><div class="branch-head"><span class="bname">عائلة ${esc(b.name)}</span><span class="btotal">${money(b.total)}</span></div>`;
+    for (const p of b.people) {
+      h += `<div class="person"><span class="pname">${esc(p.name)}<span class="pshare">النصيب: ${esc(p.share)} (<span class="money">${pct(p.frac)}</span>)</span></span><span class="pamt">${money(p.amount)}</span></div>`;
+    }
+    h += `</div>`;
+  }
+  h += `</div>`;
+  return h;
+}
+
+function shareText(res, title) {
+  const lines = ['آيت مزوير'];
+  if (title) lines.push(title);
+  lines.push(`المبلغ كامل: ${fmt(res.amount)} درهم`, '');
+  for (const b of res.branches) {
+    lines.push(`▪ عائلة ${b.name}: ${fmt(b.total)} درهم`);
+    for (const p of b.people) lines.push(`   - ${p.name}: ${fmt(p.amount)} درهم`);
+  }
+  if (res.warn) lines.push('', `الباقي ما مقسومش: ${fmt(res.remainderAmount)} درهم`);
+  return lines.join('\n');
+}
+async function shareResult(res, title) {
+  const text = shareText(res, title);
+  try {
+    if (navigator.share) { await navigator.share({ text }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('تنسخ! لصقيه فالواتساب'); }
+  catch { toast('ما قدرتش نشارك'); }
+}
+
+/* ---------- toast ---------- */
+let toastT;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 2600);
+}
+
+/* ---------- tabs ---------- */
+function showTab(name) {
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('active', s.id === 'tab-' + name));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  if (name === 'heirs') renderHeirs();
+  if (name === 'history') renderHistory();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+/* ---------- amount previews ---------- */
+function bindPreview(inputId, previewId) {
+  const inp = $(inputId), pv = $(previewId);
+  inp.addEventListener('input', () => {
+    const n = parseAmount(inp.value);
+    pv.innerHTML = inp.value.trim() === '' ? '' : (isNaN(n) ? '<span style="color:var(--red)">الرقم ماشي صحيح</span>' : '= ' + money(n));
+  });
+}
+bindPreview('q-amount', 'q-preview');
+bindPreview('f-amount', 'f-preview');
+
+/* ---------- quick calc ---------- */
+let lastQuick = null;
+$('q-go').addEventListener('click', () => {
+  const n = parseAmount($('q-amount').value);
+  if (isNaN(n) || n <= 0) { $('q-result').innerHTML = renderResult({ error: 'دخلي المبلغ الأول.' }); return; }
+  const res = calculate(n);
+  lastQuick = res;
+  $('q-result').innerHTML = renderResult(res) + (res.error ? '' : `<button class="btn-main" id="q-share">📤 شاركي النتيجة</button>`);
+  if (!res.error) $('q-share').addEventListener('click', () => shareResult(lastQuick));
+  $('q-amount').blur();
+  $('q-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+/* ---------- full calc ---------- */
+(function initFull() {
+  const now = new Date();
+  $('f-month').innerHTML = MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+  $('f-month').value = now.getMonth();
+  $('f-year').value = now.getFullYear();
+  $('f-chips').innerHTML = SOURCES.map(s => `<button class="chip" type="button">${s}</button>`).join('');
+  $('f-chips').querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+    $('f-chips').querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+    c.classList.add('on');
+    $('f-source').value = c.textContent === 'أخرى' ? '' : c.textContent;
+    if (c.textContent === 'أخرى') $('f-source').focus();
+  }));
+  $('f-source').addEventListener('input', () => {
+    $('f-chips').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x.textContent === $('f-source').value.trim()));
+  });
+})();
+
+$('f-go').addEventListener('click', () => {
+  const n = parseAmount($('f-amount').value);
+  const year = parseInt(normDigits($('f-year').value), 10);
+  const month = parseInt($('f-month').value, 10);
+  const source = $('f-source').value.trim();
+  let err = null;
+  if (!source) err = 'كتبي منين جات الفلوس.';
+  else if (isNaN(year) || year < 1900 || year > 2200) err = 'العام ماشي صحيح.';
+  else if (isNaN(n) || n <= 0) err = 'دخلي المبلغ.';
+  if (err) { $('f-result').innerHTML = renderResult({ error: err }); return; }
+  const res = calculate(n);
+  const title = `${MONTHS[month]} ${year} — ${source}`;
+  if (!res.error) {
+    const entry = { id: Date.now(), month, year, source, savedAt: new Date().toISOString(), result: res };
+    history.unshift(entry);
+    save(KEYS.history, history);
+    toast('تسجل فـ «السجل» ✓');
+  }
+  $('f-result').innerHTML = renderResult(res, res.error ? null : title) + (res.error ? '' : `<button class="btn-main" id="f-share">📤 شاركي النتيجة</button>`);
+  if (!res.error) $('f-share').addEventListener('click', () => shareResult(res, title));
+  $('f-amount').blur();
+  $('f-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+/* ---------- heirs editor ---------- */
+function persistHeirs() { save(KEYS.heirs, heirs); updateHeirStatus(); updateBranchList(); }
+function updateBranchList() {
+  const names = [...new Set(heirs.map(h => (h.branch || '').trim()).filter(Boolean))];
+  $('branch-list').innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
+}
+function updateHeirStatus() {
+  const s = computeShares(heirs);
+  let h;
+  if (!heirs.length) h = '';
+  else if (s.error) h = `<div class="msg err">${esc(s.error)}</div>`;
+  else if (s.warn) h = `<div class="msg warn">${esc(s.warn)}</div>`;
+  else h = `<div class="msg ok">✓ ${s.items.length} ورثة — ${s.mode === 'parts' ? `مجموع السهام: ${s.sum}` : 'المجموع 100%'}</div>`;
+  $('heir-status').innerHTML = h;
+}
+function renderHeirs() {
+  const list = $('heir-list');
+  if (!heirs.length) { list.innerHTML = '<div class="empty">ما زال ما كاين حتى وريث.</div>'; updateHeirStatus(); return; }
+  list.innerHTML = heirs.map((h, i) => `
+    <div class="heir" data-id="${h.id}">
+      <div class="heir-top"><span class="heir-num">${i + 1}</span><button class="btn-red del" type="button">مسحي</button></div>
+      <label>السمية</label>
+      <input data-f="name" value="${esc(h.name || '')}" autocomplete="off">
+      <label>العائلة (الفرع)</label>
+      <input data-f="branch" value="${esc(h.branch || '')}" list="branch-list" autocomplete="off">
+      <label>النصيب</label>
+      <input data-f="share" value="${esc(h.share || '')}" inputmode="text" autocomplete="off" style="direction:ltr;text-align:center" placeholder="1/8">
+    </div>`).join('');
+  list.querySelectorAll('.heir').forEach(el => {
+    const id = Number(el.dataset.id);
+    el.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => {
+      const h = heirs.find(x => x.id === id); if (!h) return;
+      h[inp.dataset.f] = inp.value; persistHeirs();
+    }));
+    el.querySelector('.del').addEventListener('click', () => {
+      const h = heirs.find(x => x.id === id);
+      if (!confirm(`واش بصح بغيتي تمسحي «${(h && h.name) || 'هاد الوريث'}»؟`)) return;
+      heirs = heirs.filter(x => x.id !== id); persistHeirs(); renderHeirs();
+    });
+  });
+  updateHeirStatus(); updateBranchList();
+}
+$('heir-add').addEventListener('click', () => {
+  const lastBranch = heirs.length ? heirs[heirs.length - 1].branch : '';
+  heirs.push({ id: Date.now(), name: '', branch: lastBranch || '', share: '' });
+  persistHeirs(); renderHeirs();
+  const items = $('heir-list').querySelectorAll('.heir');
+  const last = items[items.length - 1];
+  last.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  last.querySelector('input').focus();
+});
+
+/* ---------- history ---------- */
+function renderHistory() {
+  const list = $('hist-list');
+  if (!history.length) { list.innerHTML = '<div class="empty">ما زال ما تسجل حتى حساب.<br>ديري «حساب كامل» باش يتسجل هنا.</div>'; return; }
+  list.innerHTML = history.map(e => `
+    <div class="hist-item" data-id="${e.id}">
+      <button class="hist-head" type="button">
+        <span class="hmonth">${MONTHS[e.month]} ${e.year}</span>
+        <span class="hsrc">${esc(e.source)}</span>
+        <span class="hamt">${money(e.result.amount)}</span>
+      </button>
+      <div class="hist-body">
+        ${renderResult(e.result).replace('<div class="card">', '<div>')}
+        <div class="row-btns">
+          <button class="btn-soft share" type="button">📤 شاركي</button>
+          <button class="btn-red del" type="button">مسحي</button>
+        </div>
+      </div>
+    </div>`).join('');
+  list.querySelectorAll('.hist-item').forEach(el => {
+    const id = Number(el.dataset.id);
+    const e = history.find(x => x.id === id);
+    el.querySelector('.hist-head').addEventListener('click', () => el.classList.toggle('open'));
+    el.querySelector('.share').addEventListener('click', () => shareResult(e.result, `${MONTHS[e.month]} ${e.year} — ${e.source}`));
+    el.querySelector('.del').addEventListener('click', () => {
+      if (!confirm(`واش بصح بغيتي تمسحي حساب ${MONTHS[e.month]} ${e.year}؟`)) return;
+      history = history.filter(x => x.id !== id); save(KEYS.history, history); renderHistory();
+    });
+  });
+}
+
+/* ---------- background ---------- */
+function applyBg() {
+  const bg = load(KEYS.bg, null);
+  const shade = load(KEYS.shade, 25);
+  document.body.style.setProperty('--shade', shade / 100);
+  $('bg-shade').value = shade;
+  if (bg) {
+    document.body.style.backgroundImage = `url("${bg}")`;
+    document.body.classList.add('has-bg');
+    $('bg-preview').style.backgroundImage = `url("${bg}")`;
+  } else {
+    document.body.style.backgroundImage = '';
+    document.body.classList.remove('has-bg');
+    $('bg-preview').style.backgroundImage = '';
+  }
+}
+$('bg-pick').addEventListener('click', () => $('bg-file').click());
+$('bg-file').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    // shrink so it fits in phone storage
+    const max = 1400, scale = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    let data = c.toDataURL('image/jpeg', 0.8);
+    if (data.length > 2500000) data = c.toDataURL('image/jpeg', 0.6);
+    if (save(KEYS.bg, data)) { applyBg(); toast('تبدلات الخلفية ✓'); }
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('ما قدرتش نقرا التصويرة'); };
+  img.src = url;
+  e.target.value = '';
+});
+$('bg-remove').addEventListener('click', () => { localStorage.removeItem(KEYS.bg); applyBg(); });
+$('bg-shade').addEventListener('input', e => { save(KEYS.shade, Number(e.target.value)); applyBg(); });
+
+/* ---------- text size ---------- */
+function applySize() {
+  const s = load(KEYS.size, 'l');
+  document.documentElement.dataset.size = s;
+  $('size-l').style.background = s === 'l' ? 'var(--gold)' : '';
+  $('size-xl').style.background = s === 'xl' ? 'var(--gold)' : '';
+}
+$('size-l').addEventListener('click', () => { save(KEYS.size, 'l'); applySize(); });
+$('size-xl').addEventListener('click', () => { save(KEYS.size, 'xl'); applySize(); });
+
+/* ---------- backup ---------- */
+$('backup-save').addEventListener('click', async () => {
+  const data = JSON.stringify({ app: 'qisma', version: 1, heirs, history }, null, 1);
+  const name = `qisma-${new Date().toISOString().slice(0, 10)}.json`;
+  const file = new File([data], name, { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$('backup-load').addEventListener('click', () => $('backup-file').click());
+$('backup-file').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    if (d.app !== 'qisma' || !Array.isArray(d.heirs) || !Array.isArray(d.history)) throw 0;
+    if (!confirm('هادشي غادي يبدل الورثة و السجل اللي كاينين دابا. واش نكمل؟')) return;
+    heirs = d.heirs; history = d.history;
+    save(KEYS.heirs, heirs); save(KEYS.history, history);
+    toast('رجعات النسخة ✓');
+  } catch { toast('هاد الملف ماشي نسخة ديال التطبيق'); }
+});
+
+/* ---------- start ---------- */
+applyBg(); applySize(); updateBranchList();
+if (!heirs.length) showTab('heirs');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
